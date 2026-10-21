@@ -266,9 +266,9 @@ type RawCacheAccountingHints struct {
 }
 
 const (
-	canonicalTokenAccountingSchemaVersion int64 = 2
-	maxCanonicalJSONInteger               int64 = (1 << 53) - 1
-	canonicalTokenAccountingQualityComplete      = "complete"
+	canonicalTokenAccountingSchemaVersion   int64 = 2
+	maxCanonicalJSONInteger                 int64 = (1 << 53) - 1
+	canonicalTokenAccountingQualityComplete       = "complete"
 )
 
 type canonicalTokenInputBreakdown struct {
@@ -1100,6 +1100,7 @@ func readNestedThenTopInt(record map[string]any, keys []string) int64 {
 	}
 	return readFirstIntFrom(record, keys...)
 }
+
 func readBillingTokenDetails(record map[string]any) BillingTokenDetails {
 	var details BillingTokenDetails
 	details.ImageInputTokens = readNestedThenTopInt(record, []string{
