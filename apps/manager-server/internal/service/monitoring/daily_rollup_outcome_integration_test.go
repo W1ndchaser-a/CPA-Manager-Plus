@@ -184,10 +184,13 @@ func TestDailyRollupOutcomeRealSchemaAndQueryReadback(t *testing.T) {
 			})
 
 			// 3. Service-layer Analytics & AccountWindowUsage & Cost verification across IncludeFailed/FailedOnly.
+			// homelab/pricing bills thoughts reported outside output (total = input + output +
+			// reasoning). Every 1350-token fixture call carries 50 of them, so it costs
+			// $0.00415 + 50 * $8.0 / 1M = $0.00455 where upstream expects $0.00415.
 			svc := monitoring.New(db)
 			assertServiceAnalyticsAndCost(t, ctx, svc, dayStartMS, dayEndMS,
-				100, 98, 2, 128_650, 3, 11750.0/96.0, 0.39505,
-				98, 128_250, 3, 120.0, 0.39425,
+				100, 98, 2, 128_650, 3, 11750.0/96.0, 0.43305,
+				98, 128_250, 3, 120.0, 0.43225,
 				2, 400, 0, 350.0, 0.00080,
 			)
 
@@ -217,7 +220,7 @@ func TestDailyRollupOutcomeRealSchemaAndQueryReadback(t *testing.T) {
 			if winItem.TotalRequests != 100 || winItem.SuccessCalls != 98 || winItem.FailureCalls != 2 || winItem.TotalTokens != 128_650 {
 				t.Fatalf("window item counts = %+v", winItem)
 			}
-			assertFloatNear(t, "window total cost", winItem.TotalCost, 0.39505)
+			assertFloatNear(t, "window total cost", winItem.TotalCost, 0.43305)
 
 			// 4. Post-rollup append: append +5 successes & +3 failures to existing dimension AND +1 success / +1 failure to sibling dimension.
 			appendEvents := make([]usage.Event, 0, 10)
@@ -361,14 +364,14 @@ func TestDailyRollupOutcomeRealSchemaAndQueryReadback(t *testing.T) {
 			})
 
 			// Expected post-append cost:
-			// - default success: 100 * $0.00415 = $0.41500
+			// - default success: 100 * $0.00455 = $0.45500 (homelab: thoughts outside output are billed)
 			// - default failure: 700 * $2.0 / 1M = $0.00140
 			// - priority success: 500 * $4.0 / 1M + 100 * $16.0 / 1M = $0.00200 + $0.00160 = $0.00360
 			// - priority failure: 0 = $0.00000
-			// Total = $0.42000 (success = $0.41860, failure = $0.00140)
+			// Total = $0.46000 (success = $0.45860, failure = $0.00140)
 			assertServiceAnalyticsAndCost(t, ctx, svc, dayStartMS, dayEndMS,
-				110, 104, 6, 136_300, 3, 14750.0/106.0, 0.42000,
-				104, 135_600, 3, 12480.0/101.0, 0.41860,
+				110, 104, 6, 136_300, 3, 14750.0/106.0, 0.46000,
+				104, 135_600, 3, 12480.0/101.0, 0.45860,
 				6, 700, 0, 2270.0/5.0, 0.00140,
 			)
 		})
@@ -650,15 +653,17 @@ func TestDailyRollupOutcomePreservesArchivedHistoryWithoutRebuild(t *testing.T) 
 
 	// Query-side readbacks must still serve archived Day 1 accurately (with 0 raw usage_events for Day 1)
 	// as well as combined archived Day 1 + live Day 2 across IncludeFailed / success-only / FailedOnly.
+	// homelab/pricing: the seven 1350-token calls of each day cost $0.00455, not $0.00415
+	// (50 thought tokens outside output at $8.0 / 1M), so each day is $0.00280 higher.
 	svc := monitoring.New(db)
 	assertServiceAnalyticsAndCost(t, ctx, svc, day1StartMS, day2StartMS,
-		10, 8, 2, 9_950, 1, 1100.0/8.0, 0.03005,
-		8, 9_450, 1, 100.0, 0.02905,
+		10, 8, 2, 9_950, 1, 1100.0/8.0, 0.03285,
+		8, 9_450, 1, 100.0, 0.03185,
 		2, 500, 0, 400.0, 0.00100,
 	)
 	assertServiceAnalyticsAndCost(t, ctx, svc, day1StartMS, day2EndMS,
-		20, 16, 4, 19_650, 2, 2800.0/16.0, 0.05960,
-		16, 18_900, 2, 2100.0/14.0, 0.05810,
+		20, 16, 4, 19_650, 2, 2800.0/16.0, 0.06520,
+		16, 18_900, 2, 2100.0/14.0, 0.06370,
 		4, 750, 0, 700.0/2.0, 0.00150,
 	)
 }

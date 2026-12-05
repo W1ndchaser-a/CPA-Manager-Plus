@@ -120,8 +120,9 @@ func TestDailyRollupsSplitSuccessAndFailure(t *testing.T) {
 }
 
 // The fixture deliberately uses the same rollup column names and uniqueness
-// dimensions as production, but only the upstream fields read by these two
-// statements. It does not open or mutate an operator's usage.sqlite.
+// dimensions as production, but only the fields read by these two statements,
+// including the homelab image and cache-TTL billing dimensions. It does not open
+// or mutate an operator's usage.sqlite.
 func createDailyRollupFixture(t *testing.T, db *sql.DB) {
 	t.Helper()
 	statements := []string{
@@ -138,7 +139,10 @@ func createDailyRollupFixture(t *testing.T, db *sql.DB) {
 			auth_account_id_snapshot text, auth_index text,
 			source text, source_hash text, auth_file_snapshot text,
 			api_key_hash text, executor_type text, service_tier text,
-			auth_project_id_snapshot text, failed integer not null
+			auth_project_id_snapshot text, failed integer not null,
+			image_input_tokens integer, image_cache_read_tokens integer,
+			image_output_tokens integer, cache_creation_1h_tokens integer,
+			image_tokens_known integer, cache_creation_ttl_known integer
 		)`,
 		`create table model_prices (model text primary key)`,
 		`create table model_price_context_tiers (model text, threshold_tokens integer)`,
@@ -149,13 +153,19 @@ func createDailyRollupFixture(t *testing.T, db *sql.DB) {
 		billing_model pricing_model service_tier context_threshold_tokens failed calls
 		input_tokens output_tokens reasoning_tokens cached_tokens cache_read_tokens
 		cache_creation_tokens long_input_tokens long_output_tokens long_cached_tokens
-		long_cache_read_tokens long_cache_creation_tokens total_tokens zero_token_calls
+		long_cache_read_tokens long_cache_creation_tokens
+		image_input_tokens image_cache_read_tokens image_output_tokens
+		cache_creation_1h_tokens image_tokens_known cache_creation_ttl_known
+		total_tokens zero_token_calls
 		latency_sum_ms latency_samples last_seen_ms updated_at_ms`)
 	integerColumns := map[string]bool{}
 	for _, name := range strings.Fields(`bucket_ms context_threshold_tokens failed calls
 		input_tokens output_tokens reasoning_tokens cached_tokens cache_read_tokens
 		cache_creation_tokens long_input_tokens long_output_tokens long_cached_tokens
-		long_cache_read_tokens long_cache_creation_tokens total_tokens zero_token_calls
+		long_cache_read_tokens long_cache_creation_tokens
+		image_input_tokens image_cache_read_tokens image_output_tokens
+		cache_creation_1h_tokens image_tokens_known cache_creation_ttl_known
+		total_tokens zero_token_calls
 		latency_sum_ms latency_samples last_seen_ms updated_at_ms`) {
 		integerColumns[name] = true
 	}
